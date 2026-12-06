@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BJJ LEVEL UP AI - PERFORMANCE LAB</title>
+    <meta name="theme-color" content="#080B0E">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link id="dynamic-favicon" rel="icon" type="image/png">
+    <link id="dynamic-apple-icon" rel="apple-touch-icon">
+    <link id="dynamic-manifest" rel="manifest">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans KR', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #080B0E;
+            color: #F1F5F9;
+            -webkit-tap-highlight-color: transparent;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #080B0E; }
+        ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #F59E0B; }
+        .glass-card {
+            background: linear-gradient(145deg, rgba(17, 23, 32, 0.94), rgba(11, 15, 22, 0.98));
+            backdrop-filter: blur(12px);
+        }
+        .gold-shadow { box-shadow: 0 0 28px rgba(245, 158, 11, 0.14); }
+        .emerald-shadow { box-shadow: 0 0 28px rgba(16, 185, 129, 0.14); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row bg-[#080B0E] text-slate-100 pb-20 md:pb-0 overflow-x-hidden">
+
+    <!-- 토스트 알림 컨테이너 -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- 앱 설치 & 아이콘 다운로드 안내 모달 -->
+    <div id="install-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-[#0D1117] border border-amber-500/40 rounded-3xl max-w-lg w-full p-6 md:p-7 space-y-5 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div class="flex items-center space-x-3">
+                    <div id="modal-icon-preview" class="w-11 h-11 rounded-xl overflow-hidden border border-amber-500/40 bg-[#080B0E] flex items-center justify-center"></div>
+                    <div>
+                        <h3 class="text-base md:text-lg font-black text-amber-400" data-i18n="modal_install_title">앱 아이콘 설치 및 다운로드</h3>
+                        <p class="text-xs text-slate-400">BJJ LEVEL UP AI · Official Shield Icon</p>
+                    </div>
+                </div>
+                <button onclick="closeInstallModal()" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
+            </div>
+
+            <div class="space-y-3 text-xs text-slate-300 leading-relaxed">
+                <div class="p-3.5 rounded-2xl bg-[#080B0E] border border-slate-800 space-y-1.5">
+                    <div class="font-black text-amber-400">💻 1. 내 컴퓨터(PC) 바탕화면에 아이콘 만들기</div>
+                    <p>• 브라우저 오른쪽 상단 <strong class="text-white">점 3개(⋮) → [저장 및 공유] → [바로가기 만들기]</strong>를 누르고 <strong class="text-emerald-400">'창으로 열기'</strong>에 체크하면 바탕화면에 독립 앱 아이콘이 생성됩니다.</p>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-[#080B0E] border border-slate-800 space-y-1.5">
+                    <div class="font-black text-emerald-400">📱 2. 갤럭시 스마트폰 홈 화면에 앱 설치하기</div>
+                    <p>• <strong>삼성 인터넷:</strong> 오른쪽 하단 <strong class="text-white">메뉴(≡) → [현재 페이지 추가] → [홈 화면]</strong> 선택<br>
+                    • <strong>크롬(Chrome):</strong> 오른쪽 상단 <strong class="text-white">점 3개(⋮) → [홈 화면에 추가 / 앱 설치]</strong> 선택</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                <button onclick="downloadShieldIconPNG()" class="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-xs transition flex items-center justify-center space-x-1.5">
+                    <span>🖼️</span>
+                    <span data-i18n="btn_download_icon">방패 앱 아이콘(PNG) 저장</span>
+                </button>
+                <button onclick="triggerNativeInstall()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs transition flex items-center justify-center space-x-1.5">
+                    <span>📲</span>
+                    <span data-i18n="btn_trigger_pwa">즉시 앱 설치 실행</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- [PC 데스크톱] 좌측 고정 사이드바 -->
+    <aside class="hidden md:flex md:w-72 bg-[#0D1117] border-r border-amber-500/20 p-5 flex-col justify-between shrink-0 sticky top-0 h-screen overflow-y-auto">
+        <div>
+            <!-- 확정된 브랜드 엠블럼 로고 (좌: Gi, 우: No-Gi, 골드/에메랄드 회로 방패) -->
+            <div onclick="switchTab('main')" class="flex items-center space-x-3.5 mb-5 cursor-pointer group p-2 rounded-2xl hover:bg-slate-900/70 transition">
+                <div class="w-12 h-12 shrink-0 relative flex items-center justify-center">
+                    <svg id="brand-shield-svg" viewBox="0 0 120 132" class="w-full h-full drop-shadow-[0_0_12px_rgba(245,158,11,0.45)] group-hover:scale-105 transition-transform">
+                        <defs>
+                            <linearGradient id="goldEmeraldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#F59E0B"/>
+                                <stop offset="55%" stop-color="#FBBF24"/>
+                                <stop offset="100%" stop-color="#10B981"/>
+                            </linearGradient>
+                            <linearGradient id="innerDarkGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#151D28"/>
+                                <stop offset="100%" stop-color="#081612"/>
+                            </linearGradient>
+                        </defs>
+                        <!-- 방패 외곽 -->
+                        <path d="M60 6 L110 24 V64 C110 95 87 117 60 126 C33 117 10 95 10 64 V24 Z" fill="url(#innerDarkGrad)" stroke="url(#goldEmeraldGrad)" stroke-width="5.5"/>
+                        <!-- 내부 AI 회로 라인 -->
+                        <path d="M60 15 V117 M60 38 L80 38 L90 28 M60 62 L88 62 L97 71 M60 86 L78 86 L86 95" stroke="#10B981" stroke-width="2" fill="none" opacity="0.75"/>
+                        <circle cx="90" cy="28" r="2.6" fill="#10B981"/>
+                        <circle cx="97" cy="71" r="2.6" fill="#10B981"/>
+                        <circle cx="86" cy="95" r="2.6" fill="#F59E0B"/>
+                        <!-- 좌측: Gi(도복) 선수 실루엣 -->
+                        <g fill="#FBBF24">
+                            <circle cx="36" cy="36" r="6.5"/>
+                            <path d="M24 47 L36 54 L48 47 L52 68 L46 69 L44 56 L44 73 L28 73 L28 56 L26 69 L20 68 Z"/>
+                            <!-- 블랙벨트 -->
+                            <rect x="27.5" y="66" width="17" height="3.8" fill="#080B0E"/>
+                            <path d="M28 74 L35 74 L34 100 L26 100 Z M37 74 L44 74 L46 100 L38 100 Z"/>
+                        </g>
+                        <!-- 우측: No-Gi(노기 래쉬가드/쇼츠) 선수 실루엣 -->
+                        <g fill="#10B981">
+                            <circle cx="84" cy="36" r="6.5"/>
+                            <path d="M73 47 L95 47 L99 66 L94 67 L91 55 L91 72 L77 72 L77 55 L74 67 L69 66 Z"/>
+                            <!-- 파이트 쇼츠 -->
+                            <path d="M77 73 L91 73 L93 86 L85 86 L84 80 L83 86 L75 86 Z"/>
+                            <path d="M76 87 L82 87 L81 100 L75 100 Z M86 87 L92 87 L93 100 L87 100 Z"/>
+                        </g>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center space-x-1.5">
+                        <h1 class="font-black text-amber-400 tracking-tight text-sm">BJJ LEVEL UP</h1>
+                        <span class="text-[11px] font-black text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/30">AI</span>
+                    </div>
+                    <p class="text-[10px] font-bold text-slate-400 tracking-wider uppercase mt-0.5">Performance Lab</p>
+                </div>
+            </div>
+
+            <!-- 글로벌 다국어 선택 & 앱 설치/공유 유틸리티 -->
+            <div class="mb-5 p-3 bg-[#080B0E] rounded-2xl border border-slate-800 space-y-2.5">
+                <div class="flex justify-between items-center text-xs">
+                    <span class="text-slate-400 font-bold" data-i18n="lang_label">🌐 언어 선택</span>
+                    <select id="lang-select-pc" onchange="changeLanguage(this.value)" class="bg-[#131922] text-amber-400 text-xs font-extrabold rounded-lg px-2.5 py-1 border border-slate-700 focus:outline-none cursor-pointer">
+                        <option value="ko">🇰🇷 한국어</option>
+                        <option value="en">🇺🇸 English</option>
+                        <option value="pt">🇧🇷 Português</option>
+                        <option value="es">🇪🇸 Español</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button onclick="openInstallModal()" class="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-[11px] font-extrabold py-2 px-2 rounded-xl border border-amber-500/30 transition flex items-center justify-center space-x-1">
+                        <span>📲</span>
+                        <span data-i18n="install_btn">앱 설치</span>
+                    </button>
+                    <button onclick="shareApp()" class="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-[11px] font-extrabold py-2 px-2 rounded-xl border border-emerald-500/30 transition flex items-center justify-center space-x-1">
+                        <span>🔗</span>
+                        <span data-i18n="share_btn">앱 공유</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 네비게이션 메뉴 -->
+            <nav class="space-y-1 text-xs font-bold">
+                <button onclick="switchTab('main')" id="pc-nav-main" class="pc-nav-item w-full text-left px-3.5 py-2.5 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center space-x-2.5 transition">
+                    <span>🏠</span> <span data-i18n="menu_main">메인 메뉴</span>
+                </button>
+                <button onclick="switchTab('analysis')" id="pc-nav-analysis" class="pc-nav-item w-full text-left px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-900 hover:text-slate-100 flex items-center justify-between transition">
+                    <span class="flex items-center space-x-2.5"><span>📹</span> <span data-i18n="menu_analysis">영상 분석 (AUTO A/B/R)</span></span>
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                </button>
+                <button onclick="switchTab('athlete')" id="pc-nav-athlete" class="pc-nav-item w-full text-left px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-900 hover:text-slate-100 flex items-center space-x-2.5 transition">
+                    <span>🏆</span> <span data-i18n="menu_athlete">선수 기록 (Daniel Lee)</span>
+                </button>
+                <button onclick="switchTab('coaching')" id="pc-nav-coaching" class="pc-nav-item w-full text-left px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-900 hover:text-slate-100 flex items-center space-x-2.5 transition">
+                    <span>🥋</span> <span data-i18n="menu_coaching">맞춤 훈련 & 드릴</span>
+                </button>
+                <button onclick="switchTab('library')" id="pc-nav-library" class="pc-nav-item w-full text-left px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-900 hover:text-slate-100 flex items-center space-x-2.5 transition">
+                    <span>📚</span> <span data-i18n="menu_library">기술 라이브러리</span>
+                </button>
+                <button onclick="switchTab('archive')" id="pc-nav-archive" class="pc-nav-item w-full text-left px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-900 hover:text-slate-100 flex items-center space-x-2.5 transition">
+                    <span>📂</span> <span data-i18n="menu_archive">분석 자료실 (200GB)</span>
+                </button>
+                <button onclick="switchTab('journal')" id="pc-nav-journal" class="pc-nav-item w-full text-left px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-900 hover:text-slate-100 flex items-center space-x-2.5 transition">
+                    <span>📓</span> <span data-i18n="menu_journal">운동일지 & 시합일정</span>
+                </button>
+                <div class="pt-2.5 mt-2.5 border-t border-slate-800/80">
+                    <button onclick="switchTab('admin')" id="pc-nav-admin" class="pc-nav-item w-full text-left px-3.5 py-3 rounded-xl text-emerald-400 bg-emerald-950/30 hover:bg-emerald-950/60 border border-emerald-500/30 flex items-center justify-between transition">
+                        <span class="flex items-center space-x-2.5"><span>🔐</span> <span data-i18n="menu_admin">관리자 모드 & 멤버십</span></span>
+                        <span class="text-[10px] font-mono bg-emerald-500/20 px-1.5 py-0.5 rounded">ADMIN</span>
+                    </button>
+                </div>
+            </nav>
+        </div>
+
+        <!-- 하단 클라우드 상태 -->
+        <div class="mt-5 p-3 rounded-2xl bg-[#080B0E] border border-slate-800 text-[11px] space-y-1.5">
+            <div class="flex justify-between">
+                <span class="text-slate-400 font-semibold">Google Drive 200GB</span>
+                <span class="text-emerald-400 font-bold">● Synced</span>
+            </div>
+            <div class="text-slate-500">Global Edition · 2027.02 Launch</div>
+        </div>
+    </aside>
+
+    <!-- [메인 컨텐츠 영역] -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+        <!-- [모바일 전용] 상단 스티키 헤더 (언어/설치/공유 즉시 접근) -->
+        <header class="md:hidden sticky top-0 z-30 bg-[#0D1117]/95 backdrop-blur-md border-b border-amber-500/20 px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div onclick="switchTab('main')" class="flex items-center space-x-2 cursor-pointer shrink-0">
+                <div class="w-8 h-8">
+                    <svg viewBox="0 0 120 132" class="w-full h-full">
+                        <path d="M60 6 L110 24 V64 C110 95 87 117 60 126 C33 117 10 95 10 64 V24 Z" fill="#111822" stroke="#F59E0B" stroke-width="6"/>
+                        <circle cx="36" cy="36" r="6.5" fill="#FBBF24"/>
+                        <path d="M24 47 L48 47 L49 73 L23 73 Z M27 74 L45 74 L46 100 L26 100 Z" fill="#FBBF24"/>
+                        <circle cx="84" cy="36" r="6.5" fill="#10B981"/>
+                        <path d="M72 47 L96 47 L97 72 L71 72 Z M75 73 L93 73 L94 100 L74 100 Z" fill="#10B981"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="text-xs font-black text-amber-400 leading-none">BJJ LEVEL UP <span class="text-emerald-400">AI</span></div>
+                    <div class="text-[9px] text-slate-400 mt-0.5">Daniel Lee Pro Lab</div>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-1.5">
+                <select id="lang-select-mob" onchange="changeLanguage(this.value)" class="bg-[#131922] text-amber-400 text-[11px] font-bold rounded-lg px-1.5 py-1.5 border border-slate-700">
+                    <option value="ko">KO</option>
+                    <option value="en">EN</option>
+                    <option value="pt">PT</option>
+                    <option value="es">ES</option>
+                </select>
+                <button onclick="openInstallModal()" class="bg-amber-500 text-black font-black px-2.5 py-1.5 rounded-lg text-[11px]">📲 설치</button>
+                <button onclick="shareApp()" class="bg-emerald-600 text-white font-bold px-2.5 py-1.5 rounded-lg text-[11px]">🔗 공유</button>
+            </div>
+        </header>
+
+        <!-- 메인 스크롤 영역 -->
+        <main class="flex-1 p-4 md:p-8 max-w-7xl w-full mx-auto space-y-6">
+
+            <!-- ================================================================= -->
+            <!-- [TAB 1] 메인 메뉴 대시보드 -->
+            <!-- ================================================================= -->
+            <section id="tab-main" class="space-y-6">
+                <div class="glass-card border border-amber-500/30 rounded-3xl p-6 md:p-8 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6 gold-shadow relative overflow-hidden">
+                    <div class="space-y-2.5 z-10 max-w-2xl">
+                        <span class="inline-block px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 text-xs font-black tracking-wider">BJJ LEVEL UP AI / GLOBAL PRO LAB</span>
+                        <h2 class="text-2xl md:text-4xl font-black text-white leading-tight" data-i18n="banner_title">메인 대시보드</h2>
+                        <p class="text-xs md:text-sm text-slate-300 leading-relaxed" data-i18n="banner_desc">데니얼 현재 리(Daniel Hyunjae Lee) 선수의 세계 대회 석권 및 전 세계 주짓수 경제 활동을 위한 AI 분석 플랫폼</p>
+                        <div class="flex flex-wrap gap-2 pt-2">
+                            <button onclick="openInstallModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-xs transition flex items-center space-x-1.5">
+                                <span>📲</span>
+                                <span data-i18n="btn_hero_install">PC·갤럭시 앱 아이콘 설치 안내</span>
+                            </button>
+                            <button onclick="shareApp()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-emerald-400 font-bold text-xs transition flex items-center space-x-1.5">
+                                <span>🔗</span>
+                                <span data-i18n="btn_hero_share">전 세계 코치·선수에게 공유</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 임박한 라스베이거스 월드 대회 카드 -->
+                    <div class="w-full lg:w-80 bg-[#080B0E]/90 border border-emerald-500/40 rounded-2xl p-4 space-y-2 z-10 emerald-shadow">
+                        <div class="flex justify-between items-center text-[11px]">
+                            <span class="font-black text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">NEXT MAJOR · D-4</span>
+                            <span class="font-mono text-amber-400 font-bold">2026.12.10 ~ 12</span>
+                        </div>
+                        <div class="font-black text-white text-sm">IBJJF No-Gi World Championship</div>
+                        <div class="text-xs text-slate-400">📍 Las Vegas, USA · Juvenile 1 Blue Ultra Heavy</div>
+                        <button onclick="switchTab('journal')" class="w-full mt-1 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-bold transition">
+                            시합 일정 & 일지 확인 →
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 7대 모듈 카드 그리드 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div onclick="switchTab('analysis')" class="bg-[#11161D] hover:bg-[#18202A] border border-slate-800 hover:border-amber-500/60 rounded-2xl p-5 cursor-pointer transition shadow-lg space-y-3 group">
+                        <div class="flex justify-between items-center">
+                            <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-xl group-hover:scale-110 transition">📹</div>
+                            <span class="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">AUTO A/B/R</span>
+                        </div>
+                        <div>
+                            <h3 class="font-extrabold text-white text-base" data-i18n="card_1_title">경기 분석</h3>
+                            <p class="text-xs text-slate-400 mt-1" data-i18n="card_1_desc">A/B/R 선수·심판 분리 정밀 추적</p>
+                        </div>
+                    </div>
+
+                    <div onclick="switchTab('archive')" class="bg-[#11161D] hover:bg-[#18202A] border border-slate-800 hover:border-emerald-500/60 rounded-2xl p-5 cursor-pointer transition shadow-lg space-y-3 group">
+                        <div class="flex justify-between items-center">
+                            <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-xl group-hover:scale-110 transition">📂</div>
+                            <span class="text-[10px] font-mono text-slate-400">200GB CLOUD</span>
+                        </div>
+                        <div>
+                            <h3 class="font-extrabold text-white text-base" data-i18n="card_2_title">분석 자료실</h3>
+                            <p class="text-xs text-slate-400 mt-1" data-i18n="card_2_desc">구글 드라이브 (200GB) JSON 동기화</p>
+                        </div>
+                    </div>
+
+                    <div onclick="switchTab('athlete')" class="bg-[#11161D] hover:bg-[#18202A] border border-slate-800 hover:border-amber-500/60 rounded-2xl p-5 cursor-pointer transition shadow-lg space-y-3 group">
+                        <div class="flex justify-between items-center">
+                            <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-xl group-hover:scale-110 transition">🏆</div>
+                            <span class="text-[10px] font-mono text-amber-400">5-0 UNDEFEATED</span>
+                        </div>
+                        <div>
+                            <h3 class="font-extrabold text-white text-base" data-i18n="card_3_title">선수 기록</h3>
+                            <p class="text-xs text-slate-400 mt-1" data-i18n="card_3_desc">Daniel Lee 프로필 & 5전 전승</p>
+                        </div>
+                    </div>
+
+                    <div onclick="switchTab('coaching')" class="bg-[#11161D] hover:bg-[#18202A] border border-slate-800 hover:border-emerald-500/60 rounded-2xl p-5 cursor-pointer transition shadow-lg space-y-3 group">
+                        <div class="flex justify-between items-center">
+                            <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-xl group-hover:scale-110 transition">⚡</div>
+                            <span class="text-[10px] font-mono text-slate-400">24.4H / WK</span>
+                        </div>
+                        <div>
+                            <h3 class="font-extrabold text-white text-base" data-i18n="card_4_title">맞춤 훈련</h3>
+                            <p class="text-xs text-slate-400 mt-1" data-i18n="card_4_desc">주간 24.4시간 훈련 시간표</p>
+                        </div>
+                    </div>
+
+                    <div onclick="switchTab('library')" class="bg-[#11161D] hover:bg-[#18202A] border border-slate-800 hover:border-sky-500/60 rounded-2xl p-5 cursor-pointer transition shadow-lg space-y-3 group">
+                        <div class="flex justify-between items-center">
+                            <div class="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-xl group-hover:scale-110 transition">📚</div>
+                            <span class="text-[10px] font-mono text-sky-400">SYSTEMS</span>
+                        </div>
+                        <div>
+                            <h3 class="font-extrabold text-white text-base" data-i18n="card_5_title">기술 라이브러리</h3>
+                            <p class="text-xs text-slate-400 mt-1" data-i18n="card_5_desc">K-Guard / 옥토퍼스 / 풋락</p>
+                        </div>
+                    </div>
+
+                    <div onclick="switchTab('journal')" class="bg-[#11161D] hover:bg-[#18202A] border border-slate-800 hover:border-amber-500/60 rounded-2xl p-5 cursor-pointer transition shadow-lg space-y-3 group">
+                        <div class="flex justify-between items-center">
+                            <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-xl group-hover:scale-110 transition">📓</div>
+                            <span class="text-[10px] font-mono text-slate-400">2026-2027</span>
+                        </div>
+                        <div>
+                            <h3 class="font-extrabold text-white text-base" data-i18n="card_6_title">운동일지 & 시합일정</h3>
+                            <p class="text-xs text-slate-400 mt-1" data-i18n="card_6_desc">라스베이거스·유럽 선수권 연동</p>
+                        </div>
+                    </div>
+
+                    <div onclick="switchTab('admin')" class="bg-gradient-to-br from-[#11161D] to-emerald-950/40 hover:to-emerald-950/60 border border-emerald-500/40 rounded-2xl p-5 cursor-pointer transition shadow-lg space-y-3 group sm:col-span-2">
+                        <div class="flex justify-between items-center">
+                            <div class="w-11 h-11 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-xl group-hover:scale-110 transition">🔐</div>
+                            <span class="text-[10px] font-mono text-emerald-300 bg-emerald-500/20 px-2.5 py-0.5 rounded font-bold">PIN: 1234 · SAAS REVENUE</span>
+                        </div>
+                        <div>
+                            <h3 class="font-extrabold text-emerald-300 text-base" data-i18n="card_7_title">관리자 모드 & Pro 멤버십</h3>
+                            <p class="text-xs text-slate-300 mt-1" data-i18n="card_7_desc">구독 수익 계산기, 회원 관리 및 2027년 2월 출시 로드맵</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================================================================= -->
+            <!-- [TAB 2] 영상 분석 (AUTO A/B/R Engine & Verified 5 Matches) -->
+            <!-- ================================================================= -->
+            <section id="tab-analysis" class="hidden space-y-6">
+                <div class="bg-[#11161D] border border-slate-800 rounded-2xl p-4 md:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <span class="text-[11px] font-black text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/30">AUTO A/B/R ENGINE</span>
+                        <h2 class="text-xl font-black text-white mt-1" data-i18n="analysis_heading">📹 경기 영상 정밀 분석 (선수 A · B · 심판 분리)</h2>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <select id="match-selector" onchange="selectMatch(this.value)" class="bg-[#080B0E] border border-amber-500/40 text-amber-300 text-xs font-bold rounded-xl px-3.5 py-2.5 focus:outline-none">
+                            <option value="0">M001: vs Liam Beckett (8-0 Footlock · 05:06)</option>
+                            <option value="1">M002: vs Branden Nikolaevsky (6-0 Back Choke · 01:54)</option>
+                            <option value="2">M003: vs Pierce Talamor-Tudor (9-0 Armbar · 05:46)</option>
+                            <option value="3">M004: vs Daniel Cannon (14-2 Points · 06:00)</option>
+                            <option value="4">M005: vs Sacha Koukolev (12-0 Footlock · 04:56)</option>
+                        </select>
+                        <label class="cursor-pointer bg-amber-500 hover:bg-amber-400 text-black font-black px-4 py-2.5 rounded-xl text-xs shadow transition">
+                            📂 영상 파일 열기
+                            <input type="file" accept="video/*" onchange="loadLocalVideo(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- 좌측 플레이어 & A/B/R HUD -->
+                    <div class="lg:col-span-2 bg-[#11161D] border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+                        <div class="px-4 py-3 bg-[#080B0E] border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button onclick="toggleHud('a')" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-500 text-amber-300 font-bold">🟡 Player A: Daniel Lee</button>
+                                <button onclick="toggleHud('b')" class="px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-500 text-sky-300 font-bold" id="hud-btn-b">🔵 Player B: Liam Beckett</button>
+                                <button onclick="toggleHud('r')" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-400 font-semibold">🚫 Referee 제외</button>
+                            </div>
+                            <a id="match-yt-link" href="https://youtube.com/shorts/fdtGq-gD1vc" target="_blank" rel="noopener noreferrer" class="text-rose-400 hover:text-rose-300 font-bold underline">▶ YouTube 실전 영상 보기</a>
+                        </div>
+
+                        <div class="relative bg-black aspect-video flex items-center justify-center overflow-hidden">
+                            <video id="video-player" class="w-full h-full object-contain hidden" controls playsinline></video>
+                            <div id="video-sim-box" class="w-full h-full relative bg-gradient-to-br from-[#0C131C] via-[#080B0E] to-[#0B1914] flex flex-col items-center justify-center p-6 text-center">
+                                <div id="hud-overlay-a" class="absolute top-5 left-5 border-2 border-amber-400 bg-amber-500/10 rounded-xl p-2.5 text-left backdrop-blur-sm">
+                                    <div class="text-[10px] font-mono font-black text-amber-400">PLAYER A [LOCKED 99.4%]</div>
+                                    <div class="text-xs font-bold text-white">Daniel Hyunjae Lee</div>
+                                    <div class="text-[10px] text-amber-200" id="hud-note-a">K-Guard / Hip Frame Optimal</div>
+                                </div>
+                                <div id="hud-overlay-b" class="absolute bottom-5 right-5 border-2 border-sky-400 bg-sky-500/10 rounded-xl p-2.5 text-left backdrop-blur-sm">
+                                    <div class="text-[10px] font-mono font-black text-sky-400">PLAYER B [TRACKED]</div>
+                                    <div class="text-xs font-bold text-white" id="hud-name-b">Liam Beckett</div>
+                                    <div class="text-[10px] text-sky-200" id="hud-note-b">Balance Broken / Ankle Exposed</div>
+                                </div>
+                                <div id="hud-overlay-r" class="absolute top-5 right-5 border border-dashed border-slate-600 bg-slate-900/70 rounded-lg px-2 py-1 text-[10px] font-mono text-slate-400">
+                                    REFEREE FILTERED
+                                </div>
+
+                                <div class="max-w-md bg-[#080B0E]/85 border border-slate-800 rounded-2xl p-5 space-y-2 z-10">
+                                    <span id="sim-div" class="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400 text-[11px] font-bold">HEAVYWEIGHT</span>
+                                    <h3 id="sim-title" class="text-lg md:text-xl font-black text-white">Daniel Lee vs Liam Beckett</h3>
+                                    <p id="sim-res" class="text-sm font-extrabold text-emerald-400">Win by Footlock (8-0, 05:06)</p>
+                                    <p id="sim-seq" class="text-xs text-slate-400 leading-relaxed pt-1">Chin Strap & Arm Drag Wrestling-Up → Octopus Backtake → K-Guard Entry → Footlock</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 우측 실시간 생체역학 피드백 -->
+                    <div class="bg-[#11161D] border border-slate-800 rounded-2xl p-5 space-y-4 shadow-xl">
+                        <h3 class="font-black text-amber-400 text-sm">⚡ A/B/R 실시간 생체역학 피드백</h3>
+                        <div id="match-feedback-list" class="space-y-3 text-xs">
+                            <!-- JS 렌더링 -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================================================================= -->
+            <!-- [TAB 3] 선수 기록 (Daniel Hyunjae Lee Profile & Records) -->
+            <!-- ================================================================= -->
+            <section id="tab-athlete" class="hidden space-y-6">
+                <div class="glass-card border border-amber-500/30 rounded-3xl p-6 md:p-8 space-y-6">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-800 pb-5">
+                        <div>
+                            <span class="px-2.5 py-0.5 rounded-full bg-blue-500/20 border border-blue-400/40 text-blue-300 text-xs font-bold">BLUE BELT · JUVENILE 1 → 2 (2027)</span>
+                            <h2 class="text-2xl md:text-3xl font-black text-white mt-2">🏆 Daniel Hyunjae Lee (데니얼 현재 리)</h2>
+                            <p class="text-xs md:text-sm text-slate-300 mt-1">만 16세 (2010-10-22) · 체급: Ultra Heavy (185 lb) · 소속: Action & Reaction MMA</p>
+                        </div>
+                        <div class="flex gap-3">
+                            <div class="bg-[#080B0E] border border-slate-800 rounded-2xl px-4 py-3 text-center">
+                                <div class="text-[11px] text-slate-400">검증 매치 전적</div>
+                                <div class="text-xl font-black text-amber-400">5승 0패</div>
+                            </div>
+                            <div class="bg-[#080B0E] border border-slate-800 rounded-2xl px-4 py-3 text-center">
+                                <div class="text-[11px] text-slate-400">주간 훈련 볼륨</div>
+                                <div class="text-xl font-black text-emerald-400">24.4시간</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                        <div class="p-4 bg-[#080B0E] rounded-2xl border border-slate-800 space-y-1.5">
+                            <div class="font-black text-amber-400">주력 바텀 가드 (Bottom Guard)</div>
+                            <p class="text-slate-300 leading-relaxed">K-Guard, De La Riva, Single Leg X, X-Guard, Octopus Guard</p>
+                        </div>
+                        <div class="p-4 bg-[#080B0E] rounded-2xl border border-slate-800 space-y-1.5">
+                            <div class="font-black text-emerald-400">전환 & 탑 패싱 (Transitions & Passing)</div>
+                            <p class="text-slate-300 leading-relaxed">Heisting Wrestling-Up, Diving Berimbolo, Headquarters, Knee Cut, High Step, Leg Pinning</p>
+                        </div>
+                        <div class="p-4 bg-[#080B0E] rounded-2xl border border-slate-800 space-y-1.5">
+                            <div class="font-black text-sky-400">피니시 서브미션 (Finishes)</div>
+                            <p class="text-slate-300 leading-relaxed">Rear Naked Choke / Back Choke, Belly-down Straight Footlock, Armbar</p>
+                        </div>
+                    </div>
+
+                    <!-- 5전 전승 매치 카드 리스트 -->
+                    <div class="space-y-3">
+                        <h3 class="text-base font-black text-white">🏅 검증된 5전 전승 경기 기록 (클릭 시 A/B/R 분석 이동)</h3>
+                        <div id="athlete-matches-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================================================================= -->
+            <!-- [TAB 4] 맞춤 훈련 & 주간 시간표 (24.4 Hours Schedule) -->
+            <!-- ================================================================= -->
+            <section id="tab-coaching" class="hidden space-y-6">
+                <div class="bg-[#11161D] border border-slate-800 rounded-2xl p-6 md:p-7 space-y-5 shadow-xl">
+                    <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-800 pb-4">
+                        <div>
+                            <h2 class="text-2xl font-black text-amber-400">🥋 주간 맞춤 훈련 시간표 (총 24.4시간)</h2>
+                            <p class="text-xs text-slate-400 mt-1">Action & Reaction MMA 선수부 · Bigfoot No-Gi · Miguel S&C · Kieren 프라이빗</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-bold">주간 러닝 24.0km 병행</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+                        <div class="p-4 bg-[#080B0E] rounded-2xl border border-slate-800 space-y-1.5">
+                            <div class="font-black text-amber-400 text-sm">월요일 (MON) · 4.5h</div>
+                            <p class="text-slate-300">• 오전: 트레드밀 6km 러닝 + 코어</p>
+                            <p class="text-slate-300">• 오후: Action & Reaction MMA 선수부 (Gi)</p>
+                        </div>
+                        <div class="p-4 bg-[#080B0E] rounded-2xl border border-slate-800 space-y-1.5">
+                            <div class="font-black text-emerald-400 text-sm">화요일 (TUE) · 4.2h</div>
+                            <p class="text-slate-300">• 오전: Miguel S&C 하체 스트렝스 (Zercher Squat)</p>
+                            <p class="text-slate-300">• 오후: Bigfoot Gym 노기(No-Gi) 레슬링·레그락</p>
+                        </div>
+                        <div class="p-4 bg-[#080B0E] rounded-2xl border border-slate-800 space-y-1.5">
+                            <div class="font-black text-amber-400 text-sm">수요일 (WED) · 4.0h</div>
+                            <p class="text-slate-300">• 오전: 트레드밀 6km 러닝 + 인터벌</p>
+                            <p class="text-slate-300">• 오후: Action & Reaction MMA 선수부 (Gi)</p>
+                        </div>
+                        <div class="p-4 bg-[#080B0E] rounded-2xl border border-slate-800 space-y-1.5">
+                            <div class="font-black text-emerald-400 text-sm">목요일 (THU) · 4.2h</div>
+                            <p class="text-slate-300">• 오전: Miguel S&C 상체 당기기(Pulling) 분할</p>
+                            <p class="text-slate-300">• 오후: Kieren 코치 프라이빗 노기(No-Gi) 레슨</p>
+                        </div>
+                        <div class="p-4 bg-[#080B0E] rounded-2xl border border-slate-800 space-y-1.5">
+                            <div class="font-black text-amber-400 text-sm">금요일 (FRI) · 3.8h</div>
+                            <p class="text-slate-300">• 오전: 6km 회복 러닝 + 모빌리티</p>
+                            <p class="text-slate-300">• 오후: 컴피티션 스파링 & 6분 매치 시뮬레이션</p>
+                        </div>
+                        <div class="p-4 bg-[#080B0E] rounded-2xl border border-slate-800 space-y-1.5">
+                            <div class="font-black text-sky-400 text-sm">토요일 (SAT) · 3.7h</div>
+                            <p class="text-slate-300">• 오전: 6km 러닝 + 오픈매트 라이브 스파링</p>
+                            <p class="text-slate-300">• 오후: 주간 경기 영상 A/B/R 분석 리뷰</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================================================================= -->
+            <!-- [TAB 5] 기술 라이브러리 (Technique Library) -->
+            <!-- ================================================================= -->
+            <section id="tab-library" class="hidden space-y-6">
+                <div class="bg-[#11161D] border border-slate-800 rounded-2xl p-6 md:p-7 space-y-5 shadow-xl">
+                    <h2 class="text-2xl font-black text-amber-400">📚 기술 라이브러리 (시그니처 전술 시스템)</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                        <div class="p-5 bg-[#080B0E] rounded-2xl border border-amber-500/30 space-y-2">
+                            <div class="font-black text-amber-400 text-sm">01. K-Guard & Belly-down Footlock</div>
+                            <p class="text-slate-300 leading-relaxed">상대 스탠딩 압박 시 언더훅으로 다리 안쪽을 파고들어 K-가드 진입 후, 발목 그립 깊이와 고관절 신전을 결합한 벨리다운 스트레이트 풋락 피니시.</p>
+                        </div>
+                        <div class="p-5 bg-[#080B0E] rounded-2xl border border-emerald-500/30 space-y-2">
+                            <div class="font-black text-emerald-400 text-sm">02. Heisting Wrestling-Up & Octopus</div>
+                            <p class="text-slate-300 leading-relaxed">하체에서 힙을 세워(Heisting) 레슬링업으로 전환하거나, 상대 허리를 감싸는 옥토퍼스 가드 바인딩 후 트위스터 훅 및 백테이크 연결.</p>
+                        </div>
+                        <div class="p-5 bg-[#080B0E] rounded-2xl border border-sky-500/30 space-y-2">
+                            <div class="font-black text-sky-400 text-sm">03. Gordon Ryan 하프가드 패스 & 핀</div>
+                            <p class="text-slate-300 leading-relaxed">헤드쿼터에서 니컷·하이스텝·레그 피닝으로 압박하며, 상대 옥토퍼스 전환 방어를 위해 크로스페이스와 언더훅을 선점하는 탑 컨트롤 시스템.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================================================================= -->
+            <!-- [TAB 6] 분석 자료실 (Google Drive 200GB Cloud Sync) -->
+            <!-- ================================================================= -->
+            <section id="tab-archive" class="hidden space-y-6">
+                <div class="bg-[#11161D] border border-slate-800 rounded-2xl p-6 md:p-7 space-y-5 shadow-xl">
+                    <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-800 pb-4">
+                        <div>
+                            <h2 class="text-2xl font-black text-amber-400">📂 분석 자료실 (Google Drive 200GB 연동)</h2>
+                            <p class="text-xs text-slate-400 mt-1">대회 원본 영상 및 A/B/R 분석 JSON 데이터가 클라우드 폴더 구조로 동기화됩니다.</p>
+                        </div>
+                        <button onclick="downloadJSONBackup()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs transition">
+                            📥 전체 DB JSON 다운로드
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                        <div class="p-4 bg-[#080B0E] rounded-2xl border border-slate-800 space-y-1.5">
+                            <div class="font-mono font-bold text-amber-400">/01_RAW_VIDEOS</div>
+                            <p class="text-slate-300">검증된 5전 전승 원본 경기 영상 및 라스베이거스 월드 대비 스파링 클립 아카이브</p>
+                        </div>
+                        <div class="p-4 bg-[#080B0E] rounded-2xl border border-slate-800 space-y-1.5">
+                            <div class="font-mono font-bold text-emerald-400">/02_JSON_ANALYTICS</div>
+                            <p class="text-slate-300">Player A / B / Referee 분리 좌표 및 구간별 타임스탬프 전술 로그</p>
+                        </div>
+                        <div class="p-4 bg-[#080B0E] rounded-2xl border border-slate-800 space-y-1.5">
+                            <div class="font-mono font-bold text-sky-400">/03_CLIENT_REPORTS</div>
+                            <p class="text-slate-300">구독 회원 및 도장 관장님 발행용 코칭 피드백 리포트 저장소</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================================================================= -->
+            <!-- [TAB 7] 운동일지 & 국제 시합 일정 (Journal & Competitions) -->
+            <!-- ================================================================= -->
+            <section id="tab-journal" class="hidden space-y-6">
+                <!-- 주요 국제 대회 일정 표 -->
+                <div class="bg-[#11161D] border border-emerald-500/30 rounded-2xl p-6 space-y-4 shadow-xl">
+                    <h2 class="text-xl font-black text-emerald-400">🌍 2026 - 2027 공식 시합 일정 로드맵</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                        <div class="p-4 bg-[#080B0E] rounded-2xl border border-emerald-500/40 space-y-1">
+                            <div class="font-mono font-bold text-emerald-400">2026.12.10 ~ 12.12</div>
+                            <div class="font-black text-white text-sm">IBJJF No-Gi World Championship</div>
+                            <div class="text-slate-400">Las Vegas, USA · 등록 완료</div>
+                        </div>
+                        <div class="p-4 bg-[#080B0E] rounded-2xl border border-amber-500/40 space-y-1">
+                            <div class="font-mono font-bold text-amber-400">2026.12.20</div>
+                            <div class="font-black text-white text-sm">Bunker Holiday Tournament</div>
+                            <div class="text-slate-400">North York, Canada · 블루 인비테이셔널</div>
+                        </div>
+                        <div class="p-4 bg-[#080B0E] rounded-2xl border border-sky-500/40 space-y-1">
+                            <div class="font-mono font-bold text-sky-400">2027.01.13 ~ 01.23</div>
+                            <div class="font-black text-white text-sm">European IBJJF Championship (Gi)</div>
+                            <div class="text-slate-400">Odivelas, Portugal · 주비너2 출전</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 일지 기록 입력 -->
+                <div class="bg-[#11161D] border border-slate-800 rounded-2xl p-6 space-y-4 shadow-xl">
+                    <h3 class="text-lg font-black text-amber-400">📓 훈련일지 기록하기</h3>
+                    <textarea id="journal-input" rows="3" class="w-full bg-[#080B0E] border border-slate-700 rounded-xl p-3.5 text-xs md:text-sm text-white focus:outline-none focus:border-amber-500" placeholder="오늘 훈련 피드백이나 시합 전략 메모를 입력하세요..."></textarea>
+                    <button onclick="saveNote()" class="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-black font-black rounded-xl text-xs transition">일지 저장</button>
+                    <div id="saved-notes" class="space-y-2 text-xs text-slate-300 pt-2">
+                        <div class="p-3.5 bg-[#080B0E] rounded-xl border border-slate-800">📌 2026-12-06 - 라스베이거스 IBJJF No-Gi World 대비 K-가드 카운터 및 옥토퍼스 크로스페이스 방어 드릴 완료. 컨디션 5/5.</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ================================================================= -->
+            <!-- [TAB 8] 관리자 모드 & Pro 멤버십 (PIN Gate + Master Dashboard) -->
+            <!-- ================================================================= -->
+            <section id="tab-admin" class="hidden space-y-6">
+                
+                <!-- 관리자 로그인 게이트 (PIN: 1234 또는 원클릭 입장) -->
+                <div id="admin-lock-screen" class="bg-[#11161D] border border-emerald-500/40 rounded-3xl p-8 max-w-md mx-auto text-center space-y-5 shadow-2xl">
+                    <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-2xl">🔐</div>
+                    <div>
+                        <h2 class="text-xl font-black text-white">마스터 관리자 인증</h2>
+                        <p class="text-xs text-slate-400 mt-1">기본 PIN 번호는 <strong class="text-amber-400">1234</strong> 입니다.</p>
+                    </div>
+                    <input id="admin-pin-input" type="password" maxlength="6" placeholder="PIN 번호 입력 (1234)" class="w-full text-center tracking-widest font-mono text-lg bg-[#080B0E] border border-slate-700 rounded-xl py-3 text-white focus:border-emerald-400 focus:outline-none">
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button onclick="unlockAdmin()" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs transition">확인 및 입장</button>
+                        <button onclick="quickUnlockAdmin()" class="py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-black text-xs transition">⚡ 원클릭 바로 입장</button>
+                    </div>
+                </div>
+
+                <!-- 잠금 해제 후 보이는 마스터 관리자 대시보드 -->
+                <div id="admin-dashboard-content" class="hidden space-y-6">
+                    <div class="bg-[#11161D] border border-emerald-500/40 rounded-3xl p-6 md:p-8 space-y-6 shadow-xl emerald-shadow">
+                        <div class="flex flex-wrap justify-between items-center gap-3 border-b border-slate-800 pb-4">
+                            <div>
+                                <span class="bg-emerald-500/20 text-emerald-300 text-xs px-3 py-1 rounded-full font-black border border-emerald-500/30">MASTER ADMIN UNLOCKED</span>
+                                <h2 class="text-2xl font-black text-white mt-2">비즈니스 구독 수익 & 2027 출시 관리</h2>
+                            </div>
+                            <button onclick="lockAdmin()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">🔒 관리자 잠금</button>
+                        </div>
+
+                        <!-- 수익 계산 시뮬레이터 -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div class="p-4 bg-[#080B0E] rounded-2xl border border-slate-800">
+                                <div class="text-xs text-slate-400">총 등록 대기 회원</div>
+                                <div class="text-2xl font-black text-white mt-1">128명</div>
+                            </div>
+                            <div class="p-4 bg-[#080B0E] rounded-2xl border border-amber-500/30">
+                                <div class="text-xs text-slate-400">Pro 선수 구독 ($29.99/월)</div>
+                                <div class="text-2xl font-black text-amber-400 mt-1"><span id="adm-pro-cnt">34</span>명</div>
+                                <input id="adm-pro-slider" type="range" min="10" max="300" value="34" oninput="updateAdminRevenue()" class="w-full accent-amber-500 mt-2">
+                            </div>
+                            <div class="p-4 bg-[#080B0E] rounded-2xl border border-emerald-500/30">
+                                <div class="text-xs text-slate-400">도장 B2B 구독 ($99.99/월)</div>
+                                <div class="text-2xl font-black text-emerald-400 mt-1"><span id="adm-gym-cnt">6</span>개 도장</div>
+                                <input id="adm-gym-slider" type="range" min="0" max="50" value="6" oninput="updateAdminRevenue()" class="w-full accent-emerald-500 mt-2">
+                            </div>
+                            <div class="p-4 bg-gradient-to-br from-emerald-950/60 to-[#080B0E] rounded-2xl border border-emerald-500/50">
+                                <div class="text-xs text-emerald-300 font-bold">월 예상 구독 수익 (MRR)</div>
+                                <div class="text-2xl font-black text-white mt-1" id="adm-mrr-val">$1,619.60</div>
+                                <div class="text-[11px] text-amber-300 mt-1" id="adm-arr-val">연간: $19,435.20 USD</div>
+                            </div>
+                        </div>
+
+                        <!-- 2027년 2월 출시 로드맵 요약 -->
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs pt-2">
+                            <div class="p-4 bg-[#080B0E] rounded-2xl border border-amber-500/30">
+                                <div class="font-black text-amber-400">1단계 (~2027.01.15)</div>
+                                <div class="font-bold text-white mt-1">시뮬레이션 고도화 & DB 완성</div>
+                                <p class="text-slate-400 mt-1">A/B/R 엔진 튜닝 및 국제대회 데이터 동기화</p>
+                            </div>
+                            <div class="p-4 bg-[#080B0E] rounded-2xl border border-emerald-500/30">
+                                <div class="font-black text-emerald-400">2단계 (2027.01.16 ~ 01.31)</div>
+                                <div class="font-bold text-white mt-1">15일간 비공개 베타 테스트</div>
+                                <p class="text-slate-400 mt-1">북미 선수·도장 관장님 20~30명 실전 테스트</p>
+                            </div>
+                            <div class="p-4 bg-[#080B0E] rounded-2xl border border-sky-500/30">
+                                <div class="font-black text-sky-400">3단계 (2027.02.01)</div>
+                                <div class="font-bold text-white mt-1">글로벌 정식 출시 & 결제 오픈</div>
+                                <p class="text-slate-400 mt-1">전 세계 유료 구독 및 도장 B2B 라이선스 개시</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- [모바일 전용] 하단 5개 탭 네비게이션 -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-[#0D1117]/95 backdrop-blur-md border-t border-slate-800 px-1 py-2 grid grid-cols-5 z-40">
+        <button onclick="switchTab('main')" id="mob-tab-main" class="flex flex-col items-center text-amber-400 font-bold">
+            <span class="text-base">🏠</span><span class="text-[10px] mt-0.5">메인</span>
+        </button>
+        <button onclick="switchTab('analysis')" id="mob-tab-analysis" class="flex flex-col items-center text-slate-400">
+            <span class="text-base">📹</span><span class="text-[10px] mt-0.5">영상분석</span>
+        </button>
+        <button onclick="switchTab('athlete')" id="mob-tab-athlete" class="flex flex-col items-center text-slate-400">
+            <span class="text-base">🏆</span><span class="text-[10px] mt-0.5">선수기록</span>
+        </button>
+        <button onclick="switchTab('coaching')" id="mob-tab-coaching" class="flex flex-col items-center text-slate-400">
+            <span class="text-base">🥋</span><span class="text-[10px] mt-0.5">훈련·기술</span>
+        </button>
+        <button onclick="switchTab('admin')" id="mob-tab-admin" class="flex flex-col items-center text-emerald-400">
+            <span class="text-base">🔐</span><span class="text-[10px] mt-0.5">관리자</span>
+        </button>
+    </nav>
+
+    <script>
+        // =====================================================================
+        // 1. 검증된 5전 전승 경기 데이터베이스 (Daniel Hyunjae Lee)
+        // =====================================================================
+        const matchesDB = [
+            {
+                opponent: "Liam Beckett",
+                division: "Heavyweight",
+                result: "Win by Footlock (8-0, 05:06)",
+                youtube: "https://youtube.com/shorts/fdtGq-gD1vc",
+                sequence: "Chin Strap & Arm Drag Wrestling-Up → Octopus Backtake → K-Guard Entry → Belly-down Footlock",
+                hudA: "K-Guard / Ankle Lock Ready",
+                hudB: "Balance Broken / Tap Imminent",
+                feedbacks: [
+                    "✔ 00:45 — 친스트랩 & 암드래그 레슬링업 테이크다운 (+2점)",
+                    "✔ 02:15 — 옥토퍼스 가드 허리 바인딩 백테이크 (+4점)",
+                    "🏆 04:50 — K-Guard → Belly-down Straight Footlock 피니시"
+                ]
+            },
+            {
+                opponent: "Branden Nikolaevsky",
+                division: "Heavyweight",
+                result: "Win by Back Choke (6-0, 01:54)",
+                youtube: "https://youtu.be/uqzXVX7-cTk",
+                sequence: "Counter Leg Entry → Diving Berimbolo → Back Control → Back Choke",
+                hudA: "Diving Berimbolo Back Take",
+                hudB: "Back Exposed / Choke Defense Fail",
+                feedbacks: [
+                    "✔ 00:42 — 상대 하체 엔트리 역이용 다이빙 베림보로 회전 성공",
+                    "🏆 01:40 — 양 훅 삽입 직후 초고속 백초크 피니시 (1분 54초)"
+                ]
+            },
+            {
+                opponent: "Pierce Talamor-Tudor",
+                division: "Absolute",
+                result: "Win by Armbar (9-0, 05:46)",
+                youtube: "https://youtu.be/TfO6a8F_Bvs",
+                sequence: "Heisting Wrestling-Up → Octopus Waist Binding → Twister Hook → Armbar Transition",
+                hudA: "Twister Hook → Armbar Transition",
+                hudB: "Elbow Extended / Trapped",
+                feedbacks: [
+                    "✔ 01:30 — 무제한급 상대를 힙 업(Heisting) 레슬링업으로 스윕 (+2점)",
+                    "✔ 03:40 — 옥토퍼스 허리 바인딩 후 트위스터 훅 고정",
+                    "🏆 05:30 — 백 컨트롤에서 암바로 완벽 전환하여 피니시 (9-0)"
+                ]
+            },
+            {
+                opponent: "Daniel Cannon",
+                division: "Absolute",
+                result: "Win by Points (14-2, 3 Adv, 06:00)",
+                youtube: "https://youtu.be/oEy1R79R4UQ",
+                sequence: "Knee Shield Off-balance → Roll Sweep → High Step & Leg Pinning Pass",
+                hudA: "High Step & Leg Pinning Pressure",
+                hudB: "Guard Pinned / Points Conceded",
+                feedbacks: [
+                    "✔ 01:05 — 니쉴드 오프밸런스 유도 후 정확한 롤 스윕 (+2점)",
+                    "⚠ 02:15 — [AI 보완] 하프가드 옥토퍼스 허용 시 크로스페이스 선점 속도 단축 필요 (-2점)",
+                    "🏆 04:20 — High Step & Leg Pinning 연속 패스로 14-2 대승"
+                ]
+            },
+            {
+                opponent: "Sacha Koukolev",
+                division: "Absolute",
+                result: "Win by Footlock (12-0, 04:56)",
+                youtube: "https://youtu.be/7ljQ6wfCEZg",
+                sequence: "Wrestling-Up → Superior Octopus → Mateusz Szczeciński Style Belly-down Footlock",
+                hudA: "Szczeciński Belly-down Footlock",
+                hudB: "Ankle Lever Locked",
+                feedbacks: [
+                    "✔ 02:10 — 슈페리어 옥토퍼스 패스 및 백 압박으로 12-0 완벽 리드",
+                    "🏆 04:45 — 슈체친스키 스타일 벨리다운 스트레이트 풋락 피니시"
+                ]
+            }
+        ];
+
+        // =====================================================================
+        // 2. 다국어 번역 사전 (한국어, English, Português, Español)
+        // =====================================================================
+        const i18n = {
+            ko: {
+                lang_label: "🌐 언어 선택",
+                install_btn: "앱 설치",
+                share_btn: "앱 공유",
+                menu_main: "메인 메뉴",
+                menu_analysis: "영상 분석 (AUTO A/B/R)",
+                menu_athlete: "선수 기록 (Daniel Lee)",
+                menu_coaching: "맞춤 훈련 & 드릴",
+                menu_library: "기술 라이브러리",
+                menu_archive: "분석 자료실 (200GB)",
+                menu_journal: "운동일지 & 시합일정",
+                menu_admin: "관리자 모드 & 멤버십",
+                banner_title: "메인 대시보드",
+                banner_desc: "데니얼 현재 리(Daniel Hyunjae Lee) 선수의 세계 대회 석권 및 전 세계 주짓수 경제 활동을 위한 AI 분석 플랫폼",
+                btn_hero_install: "PC·갤럭시 앱 아이콘 설치 안내",
+                btn_hero_share: "전 세계 코치·선수에게 공유",
+                card_1_title: "경기 분석", card_1_desc: "A/B/R 선수·심판 분리 정밀 추적",
+                card_2_title: "분석 자료실", card_2_desc: "구글 드라이브 (200GB) JSON 동기화",
+                card_3_title: "선수 기록", card_3_desc: "Daniel Lee 프로필 & 5전 전승",
+                card_4_title: "맞춤 훈련", card_4_desc: "주간 24.4시간 훈련 시간표",
+                card_5_title: "기술 라이브러리", card_5_desc: "K-Guard / 옥토퍼스 / 풋락",
+                card_6_title: "운동일지 & 시합일정", card_6_desc: "라스베이거스·유럽 선수권 연동",
+                card_7_title: "관리자 모드 & Pro 멤버십", card_7_desc: "구독 수익 계산기, 회원 관리 및 2027년 2월 출시 로드맵",
+                analysis_heading: "📹 경기 영상 정밀 분석 (선수 A · B · 심판 분리)",
+                modal_install_title: "앱 아이콘 설치 및 다운로드",
+                btn_download_icon: "방패 앱 아이콘(PNG) 저장",
+                btn_trigger_pwa: "즉시 앱 설치 실행"
+            },
+            en: {
+                lang_label: "🌐 Language",
+                install_btn: "Install",
+                share_btn: "Share",
+                menu_main: "Main Menu",
+                menu_analysis: "Video Analysis (AUTO A/B/R)",
+                menu_athlete: "Athlete Profile (Daniel Lee)",
+                menu_coaching: "Custom Training (24.4h)",
+                menu_library: "Technique Library",
+                menu_archive: "Cloud Archive (200GB)",
+                menu_journal: "Journal & Competitions",
+                menu_admin: "Admin Mode & Membership",
+                banner_title: "Main Dashboard",
+                banner_desc: "AI Tactical Video Analysis & Global BJJ Business Platform powered by Daniel Hyunjae Lee's World Championship System",
+                btn_hero_install: "Install App Icon (PC & Galaxy)",
+                btn_hero_share: "Share with Coaches & Athletes",
+                card_1_title: "Match Analysis", card_1_desc: "AUTO A/B/R Player & Referee Separation",
+                card_2_title: "Cloud Archive", card_2_desc: "Google Drive (200GB) JSON Sync",
+                card_3_title: "Athlete Record", card_3_desc: "Daniel Lee Profile & 5-0 Undefeated",
+                card_4_title: "Custom Training", card_4_desc: "24.4 Hours Weekly Elite Schedule",
+                card_5_title: "Tech Library", card_5_desc: "K-Guard / Octopus / Belly-down Footlock",
+                card_6_title: "Journal & Events", card_6_desc: "IBJJF No-Gi Worlds & Euros Sync",
+                card_7_title: "Admin Mode & Pro SaaS", card_7_desc: "Revenue Calculator, Member Control & Feb 2027 Launch Roadmap",
+                analysis_heading: "📹 Precision Match Analysis (Player A · B · Referee)",
+                modal_install_title: "Install App & Shield Icon",
+                btn_download_icon: "Download Shield Icon (PNG)",
+                btn_trigger_pwa: "Install Web App Now"
+            },
+            pt: {
+                lang_label: "🌐 Idioma",
+                install_btn: "Instalar",
+                share_btn: "Compartilhar",
+                menu_main: "Menu Principal",
+                menu_analysis: "Análise de Vídeo (AUTO A/B/R)",
+                menu_athlete: "Perfil do Atleta (Daniel Lee)",
+                menu_coaching: "Treino Personalizado (24.4h)",
+                menu_library: "Biblioteca de Técnicas",
+                menu_archive: "Arquivo Cloud (200GB)",
+                menu_journal: "Diário & Campeonatos",
+                menu_admin: "Modo Admin & Assinatura",
+                banner_title: "Painel Principal",
+                banner_desc: "Plataforma de Análise Tática por IA e Negócios Globais de Jiu-Jitsu com o Sistema de Daniel Hyunjae Lee",
+                btn_hero_install: "Instalar Ícone do App (PC e Celular)",
+                btn_hero_share: "Compartilhar Plataforma",
+                card_1_title: "Análise de Luta", card_1_desc: "Separação AUTO A/B/R de Atletas e Árbitro",
+                card_2_title: "Arquivo Cloud", card_2_desc: "Sincronização Google Drive (200GB)",
+                card_3_title: "Perfil do Atleta", card_3_desc: "Daniel Lee - Invicto 5-0",
+                card_4_title: "Treino Semanal", card_4_desc: "Cronograma Elite de 24.4 Horas",
+                card_5_title: "Biblioteca Técnica", card_5_desc: "K-Guard / Octopus / Chave de Pé",
+                card_6_title: "Diário & Eventos", card_6_desc: "IBJJF No-Gi Worlds & Europeu",
+                card_7_title: "Modo Admin & Pro", card_7_desc: "Calculadora de Receita e Lançamento Fev 2027",
+                analysis_heading: "📹 Análise de Precisão (Atleta A · B · Árbitro)",
+                modal_install_title: "Instalar App e Ícone Oficial",
+                btn_download_icon: "Baixar Ícone Escudo (PNG)",
+                btn_trigger_pwa: "Instalar App Agora"
+            },
+            es: {
+                lang_label: "🌐 Idioma",
+                install_btn: "Instalar",
+                share_btn: "Compartir",
+                menu_main: "Menú Principal",
+                menu_analysis: "Análisis de Video (AUTO A/B/R)",
+                menu_athlete: "Perfil del Atleta (Daniel Lee)",
+                menu_coaching: "Entrenamiento (24.4h)",
+                menu_library: "Biblioteca Técnica",
+                menu_archive: "Archivo Cloud (200GB)",
+                menu_journal: "Diario y Torneos",
+                menu_admin: "Modo Admin y Membresía",
+                banner_title: "Panel Principal",
+                banner_desc: "Plataforma de Análisis Táctico con IA y Negocios Globales de BJJ con el Sistema de Daniel Hyunjae Lee",
+                btn_hero_install: "Instalar Icono de la App (PC y Móvil)",
+                btn_hero_share: "Compartir con Entrenadores",
+                card_1_title: "Análisis de Combate", card_1_desc: "Separación AUTO A/B/R de Atletas y Árbitro",
+                card_2_title: "Archivo Cloud", card_2_desc: "Sincronización Google Drive (200GB)",
+                card_3_title: "Perfil del Atleta", card_3_desc: "Daniel Lee - Invicto 5-0",
+                card_4_title: "Entrenamiento", card_4_desc: "Plan Semanal de 24.4 Horas",
+                card_5_title: "Biblioteca Técnica", card_5_desc: "K-Guard / Octopus / Footlock",
+                card_6_title: "Diario y Torneos", card_6_desc: "IBJJF No-Gi Worlds y Europeo",
+                card_7_title: "Modo Admin y Pro", card_7_desc: "Calculadora de Ingresos y Lanzamiento Feb 2027",
+                analysis_heading: "📹 Análisis de Precisión (Atleta A · B · Árbitro)",
+                modal_install_title: "Instalar App e Icono Escudo",
+                btn_download_icon: "Descargar Icono (PNG)",
+                btn_trigger_pwa: "Instalar App Ahora"
+            }
+        };
+
+        function changeLanguage(lang) {
+            const dict = i18n[lang] || i18n.ko;
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (dict[key]) el.innerText = dict[key];
+            });
+            const pcSel = document.getElementById('lang-select-pc');
+            const mobSel = document.getElementById('lang-select-mob');
+            if (pcSel) pcSel.value = lang;
+            if (mobSel) mobSel.value = lang;
+            showToast(`Language switched: ${lang.toUpperCase()}`);
+        }
+
+        // =====================================================================
+        // 3. 토스트 알림 (alert 미사용)
+        // =====================================================================
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = "pointer-events-auto bg-[#0D1117]/95 backdrop-blur-md border border-amber-500/50 text-amber-300 px-4 py-3 rounded-xl shadow-2xl text-xs font-bold flex items-center space-x-2 transition-all";
+            el.innerHTML = `<span>⚡</span><span>${msg}</span>`;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 300);
+            }, 3000);
+        }
+
+        // =====================================================================
+        // 4. 탭 전환 및 데이터 렌더링
+        // =====================================================================
+        function switchTab(tab) {
+            ['main', 'analysis', 'athlete', 'coaching', 'library', 'archive', 'journal', 'admin'].forEach(t => {
+                const sec = document.getElementById('tab-' + t);
+                if (sec) sec.classList.add('hidden');
+            });
+            const active = document.getElementById('tab-' + tab);
+            if (active) active.classList.remove('hidden');
+
+            // PC 버튼 활성화 스타일
+            document.querySelectorAll('.pc-nav-item').forEach(btn => {
+                if (btn.id === 'pc-nav-admin') {
+                    btn.className = "pc-nav-item w-full text-left px-3.5 py-3 rounded-xl text-emerald-400 bg-emerald-950/30 hover:bg-emerald-950/60 border border-emerald-500/30 flex items-center justify-between transition";
+                } else {
+                    btn.className = "pc-nav-item w-full text-left px-3.5 py-2.5 rounded-xl text-slate-400 hover:bg-slate-900 hover:text-slate-100 flex items-center space-x-2.5 transition";
+                }
+            });
+            const pcActive = document.getElementById('pc-nav-' + tab);
+            if (pcActive && tab !== 'admin') {
+                pcActive.className = "pc-nav-item w-full text-left px-3.5 py-2.5 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center space-x-2.5 transition font-extrabold";
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function selectMatch(idx) {
+            const m = matchesDB[parseInt(idx)] || matchesDB[0];
+            document.getElementById('hud-btn-b').innerText = `🔵 Player B: ${m.opponent}`;
+            document.getElementById('hud-name-b').innerText = m.opponent;
+            document.getElementById('hud-note-a').innerText = m.hudA;
+            document.getElementById('hud-note-b').innerText = m.hudB;
+            document.getElementById('sim-div').innerText = m.division.toUpperCase();
+            document.getElementById('sim-title').innerText = `Daniel Lee vs ${m.opponent}`;
+            document.getElementById('sim-res').innerText = m.result;
+            document.getElementById('sim-seq').innerText = m.sequence;
+            document.getElementById('match-yt-link').href = m.youtube;
+
+            const fbList = document.getElementById('match-feedback-list');
+            fbList.innerHTML = '';
+            m.feedbacks.forEach(fb => {
+                const isAlert = fb.includes('⚠');
+                const div = document.createElement('div');
+                div.className = isAlert
+                    ? "p-3.5 bg-rose-500/15 border border-rose-500/40 text-rose-200 rounded-xl leading-relaxed"
+                    : "p-3.5 bg-emerald-500/10 border border-emerald-500/25 text-slate-200 rounded-xl leading-relaxed";
+                div.innerText = fb;
+                fbList.appendChild(div);
+            });
+        }
+
+        function renderAthleteMatches() {
+            const grid = document.getElementById('athlete-matches-grid');
+            grid.innerHTML = '';
+            matchesDB.forEach((m, idx) => {
+                const card = document.createElement('div');
+                card.className = "p-4 bg-[#080B0E] border border-slate-800 hover:border-amber-500/50 rounded-2xl cursor-pointer transition space-y-1.5";
+                card.onclick = () => {
+                    switchTab('analysis');
+                    document.getElementById('match-selector').value = idx;
+                    selectMatch(idx);
+                };
+                card.innerHTML = `
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="font-bold text-amber-400">vs ${m.opponent} (${m.division})</span>
+                        <span class="font-extrabold text-emerald-400">${m.result}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400">${m.sequence}</p>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function loadLocalVideo(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const video = document.getElementById('video-player');
+            video.src = URL.createObjectURL(file);
+            document.getElementById('video-sim-box').classList.add('hidden');
+            video.classList.remove('hidden');
+            video.play();
+            showToast(`영상 로드 완료: ${file.name}`);
+        }
+
+        function toggleHud(target) {
+            const el = document.getElementById('hud-overlay-' + target);
+            if (el) el.classList.toggle('opacity-20');
+        }
+
+        function saveNote() {
+            const input = document.getElementById('journal-input');
+            const val = input.value.trim();
+            if (!val) return;
+            const div = document.createElement('div');
+            div.className = "p-3.5 bg-[#080B0E] rounded-xl border border-slate-800";
+            div.innerText = `📌 ${new Date().toISOString().slice(0, 10)} - ${val}`;
+            document.getElementById('saved-notes').prepend(div);
+            input.value = '';
+            showToast('훈련일지가 저장되었습니다!');
+        }
+
+        function downloadJSONBackup() {
+            const payload = {
+                platform: "BJJ LEVEL UP AI",
+                athlete: "Daniel Hyunjae Lee",
+                matches: matchesDB,
+                exportedAt: new Date().toISOString()
+            };
+            const a = document.createElement('a');
+            a.href = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
+            a.download = "BJJ_LEVEL_UP_AI_BACKUP.json";
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            showToast('구글 드라이브 백업용 JSON 파일이 다운로드되었습니다.');
+        }
+
+        // =====================================================================
+        // 5. 관리자 모드 인증 및 수익 계산기
+        // =====================================================================
+        function unlockAdmin() {
+            const pin = document.getElementById('admin-pin-input').value.trim();
+            if (pin === '1234' || pin === '0000') {
+                quickUnlockAdmin();
+            } else {
+                showToast('PIN 번호가 일치하지 않습니다. (기본값: 1234)');
+            }
+        }
+
+        function quickUnlockAdmin() {
+            document.getElementById('admin-lock-screen').classList.add('hidden');
+            document.getElementById('admin-dashboard-content').classList.remove('hidden');
+            showToast('마스터 관리자 모드에 접속했습니다.');
+        }
+
+        function lockAdmin() {
+            document.getElementById('admin-dashboard-content').classList.add('hidden');
+            document.getElementById('admin-lock-screen').classList.remove('hidden');
+            document.getElementById('admin-pin-input').value = '';
+        }
+
+        function updateAdminRevenue() {
+            const pro = parseInt(document.getElementById('adm-pro-slider').value) || 0;
+            const gym = parseInt(document.getElementById('adm-gym-slider').value) || 0;
+            document.getElementById('adm-pro-cnt').innerText = pro;
+            document.getElementById('adm-gym-cnt').innerText = gym;
+            const mrr = (pro * 29.99) + (gym * 99.99);
+            const arr = mrr * 12;
+            document.getElementById('adm-mrr-val').innerText = '$' + mrr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            document.getElementById('adm-arr-val').innerText = '연간: $' + arr.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' USD';
+        }
+
+        // =====================================================================
+        // 6. 자동 방패 앱 아이콘 생성 (PNG / PWA Manifest) & 공유 기능
+        // =====================================================================
+        let generatedIconDataUrl = '';
+        let deferredPrompt = null;
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+        });
+
+        function generateShieldIconAssets() {
+            const svgEl = document.getElementById('brand-shield-svg');
+            if (!svgEl) return;
+            const svgData = new XMLSerializer().serializeToString(svgEl);
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+
+            // 다크 배경 라운드 사각형
+            ctx.fillStyle = '#080B0E';
+            ctx.fillRect(0, 0, 512, 512);
+
+            const img = new Image();
+            const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+            const url = URL.createObjectURL(svgBlob);
+
+            img.onload = function () {
+                ctx.drawImage(img, 56, 36, 400, 440);
+                URL.revokeObjectURL(url);
+                generatedIconDataUrl = canvas.toDataURL('image/png');
+
+                // 파비콘 및 애플 터치 아이콘 자동 연결
+                document.getElementById('dynamic-favicon').href = generatedIconDataUrl;
+                document.getElementById('dynamic-apple-icon').href = generatedIconDataUrl;
+
+                // 모달 미리보기 삽입
+                const preview = document.getElementById('modal-icon-preview');
+                if (preview) {
+                    preview.innerHTML = `<img src="${generatedIconDataUrl}" alt="App Icon" class="w-full h-full object-cover">`;
+                }
+
+                // 동적 PWA Manifest 연결
+                const manifest = {
+                    name: "BJJ LEVEL UP AI - PERFORMANCE LAB",
+                    short_name: "BJJ LEVEL UP",
+                    start_url: ".",
+                    display: "standalone",
+                    background_color: "#080B0E",
+                    theme_color: "#080B0E",
+                    icons: [{
+                        src: generatedIconDataUrl,
+                        sizes: "512x512",
+                        type: "image/png"
+                    }]
+                };
+                const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+                document.getElementById('dynamic-manifest').href = URL.createObjectURL(manifestBlob);
+            };
+            img.src = url;
+        }
+
+        function openInstallModal() {
+            document.getElementById('install-modal').classList.remove('hidden');
+        }
+
+        function closeInstallModal() {
+            document.getElementById('install-modal').classList.add('hidden');
+        }
+
+        function downloadShieldIconPNG() {
+            if (!generatedIconDataUrl) return;
+            const a = document.createElement('a');
+            a.href = generatedIconDataUrl;
+            a.download = 'BJJ_LEVEL_UP_AI_ICON.png';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            showToast('방패 앱 아이콘(BJJ_LEVEL_UP_AI_ICON.png)이 다운로드되었습니다!');
+        }
+
+        function triggerNativeInstall() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then(() => {
+                    deferredPrompt = null;
+                    closeInstallModal();
+                });
+            } else {
+                showToast('브라우저 우측 상단/하단 메뉴에서 [홈 화면에 추가]를 눌러 설치해 주세요!');
+            }
+        }
+
+        function shareApp() {
+            const shareUrl = window.location.href.startsWith('http') ? window.location.href : 'https://bjj-level-up-ai.app';
+            if (navigator.share) {
+                navigator.share({
+                    title: 'BJJ LEVEL UP AI - PERFORMANCE LAB',
+                    text: 'Daniel Hyunjae Lee Pro AI BJJ Video Analysis Platform',
+                    url: shareUrl
+                }).catch(() => {});
+            } else {
+                const tempInput = document.createElement('input');
+                tempInput.value = shareUrl;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                tempInput.remove();
+                showToast('앱 링크가 클립보드에 복사되었습니다! 문자나 카톡에 붙여넣어 공유하세요.');
+            }
+        }
+
+        // 초기화 실행
+        window.addEventListener('DOMContentLoaded', () => {
+            selectMatch(0);
+            renderAthleteMatches();
+            updateAdminRevenue();
+            generateShieldIconAssets();
+        });
+    </script>
+</body>
+</html>
